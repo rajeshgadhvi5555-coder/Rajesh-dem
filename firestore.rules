@@ -282,7 +282,7 @@ service cloud.firestore {
       allow delete: if isValidId(userId) && isAdmin();
 
       match /settings/{settingId} {
-        allow get: if isValidId(settingId) && (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow get: if isValidId(settingId) && (isOwner(userId) || isAdmin()) && (resource == null || resource.data.ownerId == userId);
         allow list: if (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
         allow create: if isOwner(userId)
           && isValidId(settingId)
@@ -309,7 +309,7 @@ service cloud.firestore {
       }
 
       match /activities/{activityId} {
-        allow get: if isValidId(activityId) && (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow get: if isValidId(activityId) && (isOwner(userId) || isAdmin()) && (resource == null || resource.data.ownerId == userId);
         allow list: if (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
         allow create: if isOwner(userId)
           && isValidId(activityId)
@@ -340,7 +340,7 @@ service cloud.firestore {
       }
 
       match /socialPosts/{postId} {
-        allow get: if isValidId(postId) && (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow get: if isValidId(postId) && (isOwner(userId) || isAdmin()) && (resource == null || resource.data.ownerId == userId);
         allow list: if (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
         allow create: if isOwner(userId)
           && isValidId(postId)
@@ -370,7 +370,7 @@ service cloud.firestore {
       }
 
       match /adCampaigns/{campaignId} {
-        allow get: if isValidId(campaignId) && (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow get: if isValidId(campaignId) && (isOwner(userId) || isAdmin()) && (resource == null || resource.data.ownerId == userId);
         allow list: if (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
         allow create: if isOwner(userId)
           && isValidId(campaignId)
@@ -402,7 +402,7 @@ service cloud.firestore {
       }
 
       match /contentCalendar/{itemId} {
-        allow get: if isValidId(itemId) && (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow get: if isValidId(itemId) && (isOwner(userId) || isAdmin()) && (resource == null || resource.data.ownerId == userId);
         allow list: if (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
         allow create: if isOwner(userId)
           && isValidId(itemId)
@@ -432,7 +432,7 @@ service cloud.firestore {
       }
 
       match /leads/{leadId} {
-        allow get: if isValidId(leadId) && (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow get: if isValidId(leadId) && (isOwner(userId) || isAdmin()) && (resource == null || resource.data.ownerId == userId);
         allow list: if (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
         allow create: if isOwner(userId)
           && isValidId(leadId)
@@ -462,7 +462,7 @@ service cloud.firestore {
       }
 
       match /eodReports/{reportId} {
-        allow get: if isValidId(reportId) && (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow get: if isValidId(reportId) && (isOwner(userId) || isAdmin()) && (resource == null || resource.data.ownerId == userId);
         allow list: if (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
         allow create: if isOwner(userId)
           && isValidId(reportId)
@@ -494,7 +494,7 @@ service cloud.firestore {
       }
 
       match /customRecords/{recordId} {
-        allow get: if isValidId(recordId) && (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow get: if isValidId(recordId) && (isOwner(userId) || isAdmin()) && (resource == null || resource.data.ownerId == userId);
         allow list: if (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
         allow create: if isOwner(userId)
           && isValidId(recordId)

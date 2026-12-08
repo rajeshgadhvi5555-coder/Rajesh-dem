@@ -130,6 +130,7 @@ function sanitizeCustomValues(cv: unknown): Record<string, string> {
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [workspaceReady, setWorkspaceReady] = useState(false);
   const [dataLoading, setDataLoading] = useState(false);
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -173,6 +174,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
       setUser(u);
+      setWorkspaceReady(false);
       setAuthReady(true);
     });
     return unsub;
@@ -181,6 +183,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Ensure parent user doc + workspace config exist on sign-in
   useEffect(() => {
     if (!authReady || !user) {
+      setWorkspaceReady(false);
       setProfile(null);
       setActivities([]);
       setSocialPosts([]);
@@ -197,14 +200,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     async function bootstrapWorkspace() {
       setDataLoading(true);
+      setWorkspaceReady(false);
       const userRef = doc(db, 'users', uid);
       try {
         const snap = await getDoc(userRef);
         if (!snap.exists()) {
           const initialProfile: UserProfile = {
             ownerId: uid,
-            displayName: clampStr(user?.displayName || 'Digital Marketing Manager', 120, 'Manager'),
-            email: clampStr(user?.email || 'manager@dealership.com', 180, 'manager@dealership.com'),
+            displayName: clampStr(user?.displayName || 'Digital Marketing Manager', 120, 'Manager') || 'Manager',
+            email: clampStr(user?.email || 'manager@dealership.com', 180, 'manager@dealership.com') || 'manager@dealership.com',
             roleTitle: 'Digital Marketing Manager',
             dealershipName: 'Mahindra Authorized Dealership',
             dealershipCity: 'Gujarat',
@@ -227,6 +231,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             updatedAt: serverTimestamp(),
           });
         }
+        if (active) setWorkspaceReady(true);
       } catch (err) {
         if (active) {
           handleFirestoreError(err, OperationType.WRITE, `users/${uid}`);
@@ -243,9 +248,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, [authReady, user]);
 
-  // Live Firestore subscriptions
+  // Live Firestore subscriptions (attached only after workspace bootstrap completes)
   useEffect(() => {
-    if (!authReady || !user) return;
+    if (!authReady || !user || !workspaceReady) return;
     const uid = user.uid;
 
     const unsubProfile = onSnapshot(
