@@ -1,0 +1,263 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated digital marketing manager profile and top-level workspace anchor.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "roleTitle": { "type": "string", "maxLength": 100 },
+        "dealershipName": { "type": "string", "maxLength": 150 },
+        "dealershipCity": { "type": "string", "maxLength": 100 },
+        "language": { "type": "string", "enum": ["en", "hi", "gu"], "maxLength": 5 },
+        "theme": { "type": "string", "enum": ["light", "dark"], "maxLength": 10 },
+        "demoSeeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "email", "language", "theme", "demoSeeded", "createdAt", "updatedAt"]
+    },
+    "WorkspaceConfig": {
+      "title": "WorkspaceConfig",
+      "description": "Customizable dealership configuration including departments, models, categories, custom modules, and report settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "departments": { "type": "array", "description": "Bounded list of dealership departments" },
+        "vehicleModels": { "type": "array", "description": "Bounded list of Mahindra and custom vehicle models" },
+        "activityCategories": { "type": "array", "description": "Bounded list of work categories" },
+        "platforms": { "type": "array", "description": "Bounded list of social and ad platforms" },
+        "taskStatuses": { "type": "array", "description": "Bounded list of task statuses" },
+        "leadStatuses": { "type": "array", "description": "Bounded list of lead statuses" },
+        "disabledCoreModules": { "type": "array", "description": "List of disabled core module IDs" },
+        "customModules": { "type": "array", "description": "User-defined custom modules" },
+        "customFields": { "type": "object", "description": "Custom fields keyed by module ID" },
+        "dashboardVisibleCards": { "type": "array", "description": "Enabled KPI cards on dashboard" },
+        "reportHeader": { "type": "string", "maxLength": 200 },
+        "managerSignature": { "type": "string", "maxLength": 150 },
+        "aiTone": { "type": "string", "maxLength": 50 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "departments", "vehicleModels", "activityCategories", "platforms", "taskStatuses", "leadStatuses", "createdAt", "updatedAt"]
+    },
+    "DailyActivity": {
+      "title": "DailyActivity",
+      "description": "Daily digital marketing work activity entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "activityDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "activityName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "department": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "vehicleModel": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "assignedPerson": { "type": "string", "maxLength": 100 },
+        "startTime": { "type": "string", "maxLength": 20 },
+        "endTime": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High", "Urgent"], "maxLength": 20 },
+        "remarks": { "type": "string", "maxLength": 1000 },
+        "attachmentName": { "type": "string", "maxLength": 200 },
+        "attachmentUrl": { "type": "string", "maxLength": 1000 },
+        "customValues": { "type": "object" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "activityDate", "activityName", "department", "category", "status", "priority", "isDemo", "createdAt", "updatedAt"]
+    },
+    "SocialPost": {
+      "title": "SocialPost",
+      "description": "Social media workflow and performance record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "platform": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "vehicleModel": { "type": "string", "maxLength": 100 },
+        "contentType": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "caption": { "type": "string", "maxLength": 3000 },
+        "creativeAttachment": { "type": "string", "maxLength": 500 },
+        "plannedDate": { "type": "string", "maxLength": 20 },
+        "publishedDate": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "reach": { "type": "number" },
+        "engagement": { "type": "number" },
+        "views": { "type": "number" },
+        "remarks": { "type": "string", "maxLength": 1000 },
+        "customValues": { "type": "object" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "platform", "contentType", "status", "reach", "engagement", "views", "isDemo", "createdAt", "updatedAt"]
+    },
+    "AdCampaign": {
+      "title": "AdCampaign",
+      "description": "Meta Ads and Google Ads campaign tracking record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "campaignName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "platform": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "objective": { "type": "string", "maxLength": 80 },
+        "vehicleModel": { "type": "string", "maxLength": 100 },
+        "targetLocation": { "type": "string", "maxLength": 150 },
+        "dailyBudget": { "type": "number" },
+        "totalBudget": { "type": "number" },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "endDate": { "type": "string", "maxLength": 20 },
+        "amountSpent": { "type": "number" },
+        "reach": { "type": "number" },
+        "impressions": { "type": "number" },
+        "clicks": { "type": "number" },
+        "whatsappEnquiries": { "type": "number" },
+        "leads": { "type": "number" },
+        "status": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "remarks": { "type": "string", "maxLength": 1000 },
+        "syncSource": { "type": "string", "maxLength": 40 },
+        "customValues": { "type": "object" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "campaignName", "platform", "dailyBudget", "totalBudget", "amountSpent", "reach", "impressions", "clicks", "whatsappEnquiries", "leads", "status", "isDemo", "createdAt", "updatedAt"]
+    },
+    "ContentCalendarItem": {
+      "title": "ContentCalendarItem",
+      "description": "Monthly content calendar entry across PV, EV, and CV segments.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "vehicleModel": { "type": "string", "maxLength": 100 },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "creativeType": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "caption": { "type": "string", "maxLength": 3000 },
+        "platform": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "status": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "publishingTime": { "type": "string", "maxLength": 20 },
+        "remarks": { "type": "string", "maxLength": 1000 },
+        "customValues": { "type": "object" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "category", "topic", "creativeType", "platform", "status", "isDemo", "createdAt", "updatedAt"]
+    },
+    "LeadRecord": {
+      "title": "LeadRecord",
+      "description": "Customer enquiry and dealership lead tracking record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "enquiryDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "contactNumber": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "vehicleModel": { "type": "string", "maxLength": 100 },
+        "leadSource": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "campaignName": { "type": "string", "maxLength": 200 },
+        "location": { "type": "string", "maxLength": 150 },
+        "executiveName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "followUpDate": { "type": "string", "maxLength": 20 },
+        "remarks": { "type": "string", "maxLength": 1000 },
+        "customValues": { "type": "object" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "enquiryDate", "customerName", "contactNumber", "leadSource", "status", "isDemo", "createdAt", "updatedAt"]
+    },
+    "EodReport": {
+      "title": "EodReport",
+      "description": "Saved Daily End-of-Day report generated from real activity records.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reportDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "language": { "type": "string", "enum": ["en", "hi", "gu"], "maxLength": 10 },
+        "totalTasks": { "type": "number" },
+        "completedTasks": { "type": "number" },
+        "pendingTasks": { "type": "number" },
+        "overdueTasks": { "type": "number" },
+        "socialActivitiesCount": { "type": "number" },
+        "postsPublished": { "type": "number" },
+        "reelsVideosCreated": { "type": "number" },
+        "adActivitiesCount": { "type": "number" },
+        "totalAdSpend": { "type": "number" },
+        "leadsGenerated": { "type": "number" },
+        "achievements": { "type": "string", "maxLength": 4000 },
+        "issuesChallenges": { "type": "string", "maxLength": 4000 },
+        "pendingTomorrow": { "type": "string", "maxLength": 4000 },
+        "overallPerformance": { "type": "string", "maxLength": 2000 },
+        "aiSummary": { "type": "string", "maxLength": 8000 },
+        "status": { "type": "string", "enum": ["Draft", "Finalized", "Archived"], "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "reportDate", "language", "totalTasks", "completedTasks", "pendingTasks", "overdueTasks", "status", "createdAt", "updatedAt"]
+    },
+    "CustomModuleRecord": {
+      "title": "CustomModuleRecord",
+      "description": "Record belonging to a user-created custom marketing module.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "moduleId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "recordDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "status": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "fields": { "type": "object" },
+        "remarks": { "type": "string", "maxLength": 1000 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "moduleId", "recordDate", "title", "status", "isDemo", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user workspace profile document."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/WorkspaceConfig" },
+      "description": "Customizable dealership configuration for the workspace owner."
+    },
+    "/users/{userId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/DailyActivity" },
+      "description": "Daily work activities managed by the digital marketing manager."
+    },
+    "/users/{userId}/socialPosts/{postId}": {
+      "schema": { "$ref": "#/entities/SocialPost" },
+      "description": "Social media posts, reels, stories, and engagement logs."
+    },
+    "/users/{userId}/adCampaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/AdCampaign" },
+      "description": "Meta Ads and Google Ads campaigns with budget and lead metrics."
+    },
+    "/users/{userId}/contentCalendar/{itemId}": {
+      "schema": { "$ref": "#/entities/ContentCalendarItem" },
+      "description": "Monthly content calendar items across PV, EV, and CV segments."
+    },
+    "/users/{userId}/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/LeadRecord" },
+      "description": "Customer leads and dealership enquiries."
+    },
+    "/users/{userId}/eodReports/{reportId}": {
+      "schema": { "$ref": "#/entities/EodReport" },
+      "description": "Saved End-of-Day reports."
+    },
+    "/users/{userId}/customRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/CustomModuleRecord" },
+      "description": "Dynamic records for user-created custom modules."
+    }
+  }
+}

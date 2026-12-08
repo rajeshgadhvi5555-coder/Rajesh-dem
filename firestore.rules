@@ -1,0 +1,522 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'rajeshgadhvi5555@gmail.com'
+      );
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isBoundedNumber(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function isBoundedStringList(arr, maxItems, maxItemLen) {
+      return arr is list && arr.size() <= maxItems && (
+        arr.size() == 0 || (arr[0] is string && arr[0].size() <= maxItemLen)
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'email', 'language', 'theme', 'demoSeeded', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'email', 'roleTitle', 'dealershipName', 'dealershipCity', 'language', 'theme', 'demoSeeded', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && isBoundedString(data.displayName, 1, 120)
+        && isBoundedString(data.email, 3, 180)
+        && (!('roleTitle' in data) || isBoundedString(data.roleTitle, 0, 100))
+        && (!('dealershipName' in data) || isBoundedString(data.dealershipName, 0, 150))
+        && (!('dealershipCity' in data) || isBoundedString(data.dealershipCity, 0, 100))
+        && data.language in ['en', 'hi', 'gu']
+        && data.theme in ['light', 'dark']
+        && data.demoSeeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceConfig(data, userId) {
+      return data.keys().hasAll(['ownerId', 'departments', 'vehicleModels', 'activityCategories', 'platforms', 'taskStatuses', 'leadStatuses', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'departments', 'vehicleModels', 'activityCategories', 'platforms', 'taskStatuses', 'leadStatuses', 'disabledCoreModules', 'customModules', 'customFields', 'dashboardVisibleCards', 'reportHeader', 'managerSignature', 'aiTone', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && isBoundedStringList(data.departments, 30, 60)
+        && data.vehicleModels is list && data.vehicleModels.size() <= 60
+        && isBoundedStringList(data.activityCategories, 60, 80)
+        && isBoundedStringList(data.platforms, 30, 60)
+        && isBoundedStringList(data.taskStatuses, 20, 40)
+        && isBoundedStringList(data.leadStatuses, 20, 40)
+        && (!('disabledCoreModules' in data) || isBoundedStringList(data.disabledCoreModules, 20, 50))
+        && (!('customModules' in data) || (data.customModules is list && data.customModules.size() <= 20))
+        && (!('customFields' in data) || (data.customFields is map && data.customFields.size() <= 30))
+        && (!('dashboardVisibleCards' in data) || isBoundedStringList(data.dashboardVisibleCards, 30, 60))
+        && (!('reportHeader' in data) || isBoundedString(data.reportHeader, 0, 200))
+        && (!('managerSignature' in data) || isBoundedString(data.managerSignature, 0, 150))
+        && (!('aiTone' in data) || isBoundedString(data.aiTone, 0, 50))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivity(data, userId) {
+      return data.keys().hasAll(['ownerId', 'activityDate', 'activityName', 'department', 'category', 'status', 'priority', 'isDemo', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'activityDate', 'activityName', 'department', 'vehicleModel', 'category', 'description', 'assignedPerson', 'startTime', 'endTime', 'status', 'priority', 'remarks', 'attachmentName', 'attachmentUrl', 'customValues', 'isDemo', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && isBoundedString(data.activityDate, 8, 20)
+        && isBoundedString(data.activityName, 1, 200)
+        && isBoundedString(data.department, 1, 60)
+        && (!('vehicleModel' in data) || isBoundedString(data.vehicleModel, 0, 100))
+        && isBoundedString(data.category, 1, 80)
+        && (!('description' in data) || isBoundedString(data.description, 0, 2000))
+        && (!('assignedPerson' in data) || isBoundedString(data.assignedPerson, 0, 100))
+        && (!('startTime' in data) || isBoundedString(data.startTime, 0, 20))
+        && (!('endTime' in data) || isBoundedString(data.endTime, 0, 20))
+        && isBoundedString(data.status, 1, 40)
+        && data.priority in ['Low', 'Medium', 'High', 'Urgent']
+        && (!('remarks' in data) || isBoundedString(data.remarks, 0, 1000))
+        && (!('attachmentName' in data) || isBoundedString(data.attachmentName, 0, 200))
+        && (!('attachmentUrl' in data) || isBoundedString(data.attachmentUrl, 0, 1000))
+        && (!('customValues' in data) || (data.customValues is map && data.customValues.size() <= 25))
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSocialPost(data, userId) {
+      return data.keys().hasAll(['ownerId', 'date', 'platform', 'contentType', 'status', 'reach', 'engagement', 'views', 'isDemo', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'date', 'platform', 'vehicleModel', 'contentType', 'caption', 'creativeAttachment', 'plannedDate', 'publishedDate', 'status', 'reach', 'engagement', 'views', 'remarks', 'customValues', 'isDemo', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && isBoundedString(data.date, 8, 20)
+        && isBoundedString(data.platform, 1, 60)
+        && (!('vehicleModel' in data) || isBoundedString(data.vehicleModel, 0, 100))
+        && isBoundedString(data.contentType, 1, 80)
+        && (!('caption' in data) || isBoundedString(data.caption, 0, 3000))
+        && (!('creativeAttachment' in data) || isBoundedString(data.creativeAttachment, 0, 500))
+        && (!('plannedDate' in data) || isBoundedString(data.plannedDate, 0, 20))
+        && (!('publishedDate' in data) || isBoundedString(data.publishedDate, 0, 20))
+        && isBoundedString(data.status, 1, 40)
+        && isBoundedNumber(data.reach, 0, 1000000000)
+        && isBoundedNumber(data.engagement, 0, 1000000000)
+        && isBoundedNumber(data.views, 0, 1000000000)
+        && (!('remarks' in data) || isBoundedString(data.remarks, 0, 1000))
+        && (!('customValues' in data) || (data.customValues is map && data.customValues.size() <= 25))
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdCampaign(data, userId) {
+      return data.keys().hasAll(['ownerId', 'campaignName', 'platform', 'dailyBudget', 'totalBudget', 'amountSpent', 'reach', 'impressions', 'clicks', 'whatsappEnquiries', 'leads', 'status', 'isDemo', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'campaignName', 'platform', 'objective', 'vehicleModel', 'targetLocation', 'dailyBudget', 'totalBudget', 'startDate', 'endDate', 'amountSpent', 'reach', 'impressions', 'clicks', 'whatsappEnquiries', 'leads', 'status', 'remarks', 'syncSource', 'customValues', 'isDemo', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && isBoundedString(data.campaignName, 1, 200)
+        && isBoundedString(data.platform, 1, 60)
+        && (!('objective' in data) || isBoundedString(data.objective, 0, 80))
+        && (!('vehicleModel' in data) || isBoundedString(data.vehicleModel, 0, 100))
+        && (!('targetLocation' in data) || isBoundedString(data.targetLocation, 0, 150))
+        && isBoundedNumber(data.dailyBudget, 0, 100000000)
+        && isBoundedNumber(data.totalBudget, 0, 100000000)
+        && (!('startDate' in data) || isBoundedString(data.startDate, 0, 20))
+        && (!('endDate' in data) || isBoundedString(data.endDate, 0, 20))
+        && isBoundedNumber(data.amountSpent, 0, 100000000)
+        && isBoundedNumber(data.reach, 0, 1000000000)
+        && isBoundedNumber(data.impressions, 0, 1000000000)
+        && isBoundedNumber(data.clicks, 0, 1000000000)
+        && isBoundedNumber(data.whatsappEnquiries, 0, 10000000)
+        && isBoundedNumber(data.leads, 0, 10000000)
+        && isBoundedString(data.status, 1, 40)
+        && (!('remarks' in data) || isBoundedString(data.remarks, 0, 1000))
+        && (!('syncSource' in data) || isBoundedString(data.syncSource, 0, 40))
+        && (!('customValues' in data) || (data.customValues is map && data.customValues.size() <= 25))
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContentItem(data, userId) {
+      return data.keys().hasAll(['ownerId', 'date', 'category', 'topic', 'creativeType', 'platform', 'status', 'isDemo', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'date', 'category', 'vehicleModel', 'topic', 'creativeType', 'caption', 'platform', 'status', 'publishingTime', 'remarks', 'customValues', 'isDemo', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && isBoundedString(data.date, 8, 20)
+        && isBoundedString(data.category, 1, 40)
+        && (!('vehicleModel' in data) || isBoundedString(data.vehicleModel, 0, 100))
+        && isBoundedString(data.topic, 1, 250)
+        && isBoundedString(data.creativeType, 1, 60)
+        && (!('caption' in data) || isBoundedString(data.caption, 0, 3000))
+        && isBoundedString(data.platform, 1, 60)
+        && isBoundedString(data.status, 1, 40)
+        && (!('publishingTime' in data) || isBoundedString(data.publishingTime, 0, 20))
+        && (!('remarks' in data) || isBoundedString(data.remarks, 0, 1000))
+        && (!('customValues' in data) || (data.customValues is map && data.customValues.size() <= 25))
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLead(data, userId) {
+      return data.keys().hasAll(['ownerId', 'enquiryDate', 'customerName', 'contactNumber', 'leadSource', 'status', 'isDemo', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'enquiryDate', 'customerName', 'contactNumber', 'vehicleModel', 'leadSource', 'campaignName', 'location', 'executiveName', 'status', 'followUpDate', 'remarks', 'customValues', 'isDemo', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && isBoundedString(data.enquiryDate, 8, 20)
+        && isBoundedString(data.customerName, 1, 150)
+        && isBoundedString(data.contactNumber, 4, 30)
+        && (!('vehicleModel' in data) || isBoundedString(data.vehicleModel, 0, 100))
+        && isBoundedString(data.leadSource, 1, 80)
+        && (!('campaignName' in data) || isBoundedString(data.campaignName, 0, 200))
+        && (!('location' in data) || isBoundedString(data.location, 0, 150))
+        && (!('executiveName' in data) || isBoundedString(data.executiveName, 0, 120))
+        && isBoundedString(data.status, 1, 40)
+        && (!('followUpDate' in data) || isBoundedString(data.followUpDate, 0, 20))
+        && (!('remarks' in data) || isBoundedString(data.remarks, 0, 1000))
+        && (!('customValues' in data) || (data.customValues is map && data.customValues.size() <= 25))
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEodReport(data, userId) {
+      return data.keys().hasAll(['ownerId', 'reportDate', 'language', 'totalTasks', 'completedTasks', 'pendingTasks', 'overdueTasks', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'reportDate', 'language', 'totalTasks', 'completedTasks', 'pendingTasks', 'overdueTasks', 'socialActivitiesCount', 'postsPublished', 'reelsVideosCreated', 'adActivitiesCount', 'totalAdSpend', 'leadsGenerated', 'achievements', 'issuesChallenges', 'pendingTomorrow', 'overallPerformance', 'aiSummary', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && isBoundedString(data.reportDate, 8, 20)
+        && data.language in ['en', 'hi', 'gu']
+        && isBoundedNumber(data.totalTasks, 0, 100000)
+        && isBoundedNumber(data.completedTasks, 0, 100000)
+        && isBoundedNumber(data.pendingTasks, 0, 100000)
+        && isBoundedNumber(data.overdueTasks, 0, 100000)
+        && (!('socialActivitiesCount' in data) || isBoundedNumber(data.socialActivitiesCount, 0, 100000))
+        && (!('postsPublished' in data) || isBoundedNumber(data.postsPublished, 0, 100000))
+        && (!('reelsVideosCreated' in data) || isBoundedNumber(data.reelsVideosCreated, 0, 100000))
+        && (!('adActivitiesCount' in data) || isBoundedNumber(data.adActivitiesCount, 0, 100000))
+        && (!('totalAdSpend' in data) || isBoundedNumber(data.totalAdSpend, 0, 100000000))
+        && (!('leadsGenerated' in data) || isBoundedNumber(data.leadsGenerated, 0, 100000))
+        && (!('achievements' in data) || isBoundedString(data.achievements, 0, 4000))
+        && (!('issuesChallenges' in data) || isBoundedString(data.issuesChallenges, 0, 4000))
+        && (!('pendingTomorrow' in data) || isBoundedString(data.pendingTomorrow, 0, 4000))
+        && (!('overallPerformance' in data) || isBoundedString(data.overallPerformance, 0, 2000))
+        && (!('aiSummary' in data) || isBoundedString(data.aiSummary, 0, 8000))
+        && data.status in ['Draft', 'Finalized', 'Archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomRecord(data, userId) {
+      return data.keys().hasAll(['ownerId', 'moduleId', 'recordDate', 'title', 'status', 'isDemo', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'moduleId', 'recordDate', 'title', 'status', 'fields', 'remarks', 'isDemo', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && isBoundedString(data.moduleId, 1, 80)
+        && isBoundedString(data.recordDate, 8, 20)
+        && isBoundedString(data.title, 1, 200)
+        && isBoundedString(data.status, 1, 40)
+        && (!('fields' in data) || (data.fields is map && data.fields.size() <= 30))
+        && (!('remarks' in data) || isBoundedString(data.remarks, 0, 1000))
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /admins/{adminId} {
+      allow get: if isVerified() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() && resource.data.ownerId is string;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if (isOwner(userId) || isAdmin())
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'roleTitle', 'dealershipName', 'dealershipCity',
+            'language', 'theme', 'demoSeeded', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /settings/{settingId} {
+        allow get: if isValidId(settingId) && (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow list: if (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow create: if isOwner(userId)
+          && isValidId(settingId)
+          && isValidWorkspaceConfig(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if (isOwner(userId) || isAdmin())
+          && isValidId(settingId)
+          && isValidWorkspaceConfig(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'departments', 'vehicleModels', 'activityCategories', 'platforms',
+              'taskStatuses', 'leadStatuses', 'disabledCoreModules', 'customModules',
+              'customFields', 'dashboardVisibleCards', 'reportHeader', 'managerSignature',
+              'aiTone', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(settingId) && (isOwner(userId) || isAdmin()) && existing().ownerId == userId;
+      }
+
+      match /activities/{activityId} {
+        allow get: if isValidId(activityId) && (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow list: if (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow create: if isOwner(userId)
+          && isValidId(activityId)
+          && isValidActivity(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if (isOwner(userId) || isAdmin())
+          && isValidId(activityId)
+          && isValidActivity(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (existing().status != 'Archived' || isAdmin())
+          && (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'remarks', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'activityDate', 'activityName', 'department', 'vehicleModel', 'category',
+              'description', 'assignedPerson', 'startTime', 'endTime', 'status',
+              'priority', 'remarks', 'attachmentName', 'attachmentUrl', 'customValues',
+              'isDemo', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(activityId) && (isOwner(userId) || isAdmin()) && existing().ownerId == userId;
+      }
+
+      match /socialPosts/{postId} {
+        allow get: if isValidId(postId) && (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow list: if (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow create: if isOwner(userId)
+          && isValidId(postId)
+          && isValidSocialPost(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if (isOwner(userId) || isAdmin())
+          && isValidId(postId)
+          && isValidSocialPost(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (existing().status != 'Archived' || isAdmin())
+          && (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'reach', 'engagement', 'views', 'publishedDate', 'remarks', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'date', 'platform', 'vehicleModel', 'contentType', 'caption',
+              'creativeAttachment', 'plannedDate', 'publishedDate', 'status',
+              'reach', 'engagement', 'views', 'remarks', 'customValues', 'isDemo', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(postId) && (isOwner(userId) || isAdmin()) && existing().ownerId == userId;
+      }
+
+      match /adCampaigns/{campaignId} {
+        allow get: if isValidId(campaignId) && (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow list: if (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow create: if isOwner(userId)
+          && isValidId(campaignId)
+          && isValidAdCampaign(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if (isOwner(userId) || isAdmin())
+          && isValidId(campaignId)
+          && isValidAdCampaign(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (existing().status != 'Archived' || isAdmin())
+          && (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'amountSpent', 'reach', 'impressions', 'clicks',
+              'whatsappEnquiries', 'leads', 'remarks', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'campaignName', 'platform', 'objective', 'vehicleModel', 'targetLocation',
+              'dailyBudget', 'totalBudget', 'startDate', 'endDate', 'amountSpent',
+              'reach', 'impressions', 'clicks', 'whatsappEnquiries', 'leads',
+              'status', 'remarks', 'syncSource', 'customValues', 'isDemo', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(campaignId) && (isOwner(userId) || isAdmin()) && existing().ownerId == userId;
+      }
+
+      match /contentCalendar/{itemId} {
+        allow get: if isValidId(itemId) && (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow list: if (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow create: if isOwner(userId)
+          && isValidId(itemId)
+          && isValidContentItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if (isOwner(userId) || isAdmin())
+          && isValidId(itemId)
+          && isValidContentItem(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (existing().status != 'Archived' || isAdmin())
+          && (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'date', 'publishingTime', 'status', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'date', 'category', 'vehicleModel', 'topic', 'creativeType',
+              'caption', 'platform', 'status', 'publishingTime', 'remarks',
+              'customValues', 'isDemo', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(itemId) && (isOwner(userId) || isAdmin()) && existing().ownerId == userId;
+      }
+
+      match /leads/{leadId} {
+        allow get: if isValidId(leadId) && (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow list: if (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow create: if isOwner(userId)
+          && isValidId(leadId)
+          && isValidLead(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if (isOwner(userId) || isAdmin())
+          && isValidId(leadId)
+          && isValidLead(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (existing().status != 'Archived' || isAdmin())
+          && (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'followUpDate', 'remarks', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'enquiryDate', 'customerName', 'contactNumber', 'vehicleModel',
+              'leadSource', 'campaignName', 'location', 'executiveName',
+              'status', 'followUpDate', 'remarks', 'customValues', 'isDemo', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(leadId) && (isOwner(userId) || isAdmin()) && existing().ownerId == userId;
+      }
+
+      match /eodReports/{reportId} {
+        allow get: if isValidId(reportId) && (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow list: if (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow create: if isOwner(userId)
+          && isValidId(reportId)
+          && isValidEodReport(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if (isOwner(userId) || isAdmin())
+          && isValidId(reportId)
+          && isValidEodReport(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (existing().status != 'Archived' || isAdmin())
+          && (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'aiSummary', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'reportDate', 'language', 'totalTasks', 'completedTasks', 'pendingTasks',
+              'overdueTasks', 'socialActivitiesCount', 'postsPublished', 'reelsVideosCreated',
+              'adActivitiesCount', 'totalAdSpend', 'leadsGenerated', 'achievements',
+              'issuesChallenges', 'pendingTomorrow', 'overallPerformance', 'aiSummary',
+              'status', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(reportId) && (isOwner(userId) || isAdmin()) && existing().ownerId == userId;
+      }
+
+      match /customRecords/{recordId} {
+        allow get: if isValidId(recordId) && (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow list: if (isOwner(userId) || isAdmin()) && resource.data.ownerId == userId;
+        allow create: if isOwner(userId)
+          && isValidId(recordId)
+          && isValidCustomRecord(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if (isOwner(userId) || isAdmin())
+          && isValidId(recordId)
+          && isValidCustomRecord(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (existing().status != 'Archived' || isAdmin())
+          && (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'recordDate', 'title', 'status', 'fields', 'remarks', 'isDemo', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(recordId) && (isOwner(userId) || isAdmin()) && existing().ownerId == userId;
+      }
+    }
+  }
+}

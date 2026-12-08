@@ -1,0 +1,8 @@
+{
+  "name": "Digital Manager Pro",
+  "description": "AI Powered Digital Marketing Management System for Automobile Dealerships",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
